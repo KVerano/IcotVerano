@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Edit Book</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>✏️ Edit Book</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="books.html">Books</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div id="message"></div>
+
+    <div class="table-card">
+      <form id="editBookForm" class="row" novalidate>
+        <input type="hidden" id="bookId">
+        <label>Title</label>
+        <input id="title" type="text" required>
+
+        <label>Author</label>
+        <input id="author" type="text" required>
+
+        <label>Copies</label>
+        <input id="copies" type="number" min="0" required>
+
+        <button type="submit" class="btn">Update</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/edit-book.js"></script>
+</body>
+</html>
