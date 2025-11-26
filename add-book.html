@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Book</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<h1>Add New Book</h1>
+
+<form id="addBookForm">
+    <input type="text" id="title" placeholder="Title" required>
+    <input type="text" id="author" placeholder="Author" required>
+    <input type="number" id="copies" placeholder="Copies" required>
+    <button onclick="save()">Save</button>
+</form>
+
+<script>
+    async function save(){
+//  e.preventDefault();
+
+    const book = {
+        title: document.querySelector("#title").value,
+        author: document.querySelector("#author").value,
+        copies: parseInt(document.querySelector("#copies").value)
+    };
+
+    await createBook(book);
+    alert("Book added!");
+    //window.location.href = "books.html";
+    }
+
+    async function createBook(book) {
+     var response = await fetch("http://localhost:5255/api/Book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(book)
+    });
+
+    console.log(`${response}`);
+}
+</script>
+<!-- <script src="js/add-book.js"></script> -->
+
+</body>
+</html>
