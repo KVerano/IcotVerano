@@ -1,52 +1,107 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SmartLibrary.DTO;
-using SmartLibrary.Services;
-using System;
+using SmartLibrary.Data;
+using SmartLibrary.Models;
 
-namespace SmartLibrary.Controllers
+namespace Smart_Library.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
-    public class FinesController : ControllerBase
+    [ApiController]
+    public class FineController : Controller
     {
-        private readonly FineService _fineService;
+        private readonly LibraryDbContext db;
 
-        public FinesController(FineService fineService)
+        public FineController(LibraryDbContext db)
         {
-            _fineService = fineService;
+            this.db = db;
         }
 
-        // GET: api/fines
+        // GET: api/fine
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetFines()
         {
-            try
-            {
-                var fines = _fineService.GetAllFines();
-                return Ok(fines);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal error: {ex.Message}");
-            }
+            var fines = db.Fines
+                .Include(f => f.Loan)
+                .ToList();
+
+            return (!fines.Any())
+                ? NotFound("No Fines Registered")
+                : Ok(fines);
         }
 
-        // POST: api/fines/calculate/{loanId}
-        [HttpPost("calculate/{loanId}")]
-        public IActionResult CalculateFine(int loanId)
+        // GET: api/fine/5
+        [HttpGet("{fineId:int}")]
+        public IActionResult GetFine(int fineId)
         {
-            try
-            {
-                //var fine = _fineService.CalculateFine(loanId);
-                //if (fine == null)
-                //    return NotFound($"Loan with ID {loanId} not found or no fine needed.");
+            var fine = db.Fines
+                .Include(f => f.Loan)
+                .FirstOrDefault(f => f.Id == fineId);
 
-                return Ok("Success");
-            }
-            catch (Exception ex)
+            return (fine == null)
+                ? NotFound($"#404! Id {fineId} Not Found")
+                : Ok(fine);
+        }
+
+        // POST: api/fine
+        [HttpPost]
+        public IActionResult AddFine(FineDto addFine)
+        {
+            if (addFine == null)
+                return BadRequest("Invalid fine data");
+
+            // Validate Loan existence
+            var loan = db.Loans.Find(addFine.LoanId);
+            if (loan == null)
+                return BadRequest($"Loan ID {addFine.LoanId} does not exist");
+
+            var fine = new Fine()
             {
-                return BadRequest($"Error: {ex.Message}");
-            }
+                Loan = addFine.LoanId,
+                Amount = addFine.Amount,
+                //CreatedAt = DateTime.Now
+            };
+
+            db.Fines.Add(fine);
+            db.SaveChanges();
+
+            return Ok(fine);
+        }
+
+        // PUT: api/fine/5
+        [HttpPut("{fineId:int}")]
+        public IActionResult UpdateFine(int fineId, FineDto updateFine)
+        {
+            var fine = db.Fines.Find(fineId);
+            if (fine == null)
+                return NotFound($"#404, Id \"{fineId}\" Not Found");
+
+            // Validate Loan existence
+            var loan = db.Loans.Find(updateFine.LoanId);
+            if (loan == null)
+                return BadRequest($"Loan ID {updateFine.LoanId} does not exist");
+
+            fine.Loan = updateFine.LoanId;
+            fine.Amount = updateFine.Amount;
+
+            db.Entry(fine).State = EntityState.Modified;
+            db.SaveChanges();
+
+            return Ok(fine);
+        }
+
+        // DELETE: api/fine/5
+        [HttpDelete("{fineId:int}")]
+        public IActionResult DeleteFine(int fineId)
+        {
+            var fine = db.Fines.Find(fineId);
+            if (fine == null)
+                return NotFound($"#404!, Id {fineId} Not Found");
+
+            db.Fines.Remove(fine);
+            db.SaveChanges();
+
+            return Ok($"Fine With Id {fineId} Deleted Successfully.");
         }
     }
 }

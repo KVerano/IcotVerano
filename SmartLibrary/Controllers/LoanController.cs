@@ -1,71 +1,124 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SmartLibrary.Data;
 using SmartLibrary.DTO;
-using SmartLibrary.Services;
 using SmartLibrary.Models;
-using System;
 
-namespace SmartLibrary.Controllers
+namespace Smart_Library.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
-    public class LoansController : ControllerBase
+    [ApiController]
+    public class LoanController : Controller
     {
-        private readonly LoanService _loanService;
+        private readonly LibraryDbContext db;
 
-        public LoansController(LoanService loanService)
+        public LoanController(LibraryDbContext db)
         {
-            _loanService = loanService;
+            this.db = db;
         }
 
-        // GET: api/loans
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetLoans()
         {
-            try
-            {
-                var loans = _loanService.GetAllLoans();
-                return Ok(loans);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal error: {ex.Message}");
-            }
+            var loans = db.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .ToList();
+
+            return (!loans.Any())
+                ? NotFound("No Loans Registered")
+                : Ok(loans);
         }
 
-        // POST: api/loans
+        [HttpGet]
+        [Route("{loanId:int}")]
+        public IActionResult GetLoan(int loanId)
+        {
+            var loan = db.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .FirstOrDefault(l => l.Id == loanId);
+
+            return (loan == null)
+                ? NotFound($"#404! Id {loanId} Not Found")
+                : Ok(loan);
+        }
+
         [HttpPost]
-        public IActionResult Borrow([FromBody] LoanDto dto)
+        public IActionResult AddLoan(LoanDto addLoan)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid data.");
+            if (addLoan == null)
+                return BadRequest("Invalid Loan Data");
 
-            try
+            // Validate Book ID
+            var book = db.Books.Find(addLoan.BookId);
+            if (book == null)
+                return BadRequest($"Book Id {addLoan.BookId} Does Not Exist");
+
+            // Validate User ID
+            var user = db.Users.Find(addLoan.UserId);
+            if (user == null)
+                return BadRequest($"User Id {addLoan.UserId} Does Not Exist");
+
+            var loan = new Loan()
             {
-                var loan = _loanService.CreateLoan(dto);
-                return CreatedAtAction(nameof(GetAll), loan);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+                Book = book,
+                User = user,
+                BorrowedDate = addLoan.BorrowedDate,
+                DueDate = addLoan.DueDate,
+            };
+
+            db.Loans.Add(loan);
+            db.SaveChanges();
+
+            return Ok(loan);
         }
 
-        // PUT: api/loans/return/{id}
-        [HttpPut("return/{id}")]
-        public IActionResult ReturnBook(int id)
+        [HttpPut]
+        [Route("{loanId:int}")]
+        public IActionResult UpdateLoan(int loanId, LoanDto updateLoan)
         {
-            try
-            {
-                var returned = _loanService.ReturnLoan(id);
-                if (!returned)
-                    return NotFound($"Loan with ID {id} not found or already returned.");
+            var loan = db.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .FirstOrDefault(l => l.Id == loanId);
 
-                return Ok("Book returned successfully.");
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+            if (loan == null)
+                return NotFound($"#404, Id \"{loanId}\" Not Found");
+
+            // Validate Book ID
+            var book = db.Books.Find(updateLoan.BookId);
+            if (book == null)
+                return BadRequest($"Book Id {updateLoan.BookId} Does Not Exist");
+
+            // Validate User ID
+            var user = db.Users.Find(updateLoan.UserId);
+            if (user == null)
+                return BadRequest($"User Id {updateLoan.UserId} Does Not Exist");
+
+            loan.Book = book;
+            loan.User = user;
+            loan.BorrowedDate = updateLoan.BorrowedDate;
+            loan.DueDate = updateLoan.DueDate;
+
+            db.Entry(loan).State = EntityState.Modified;
+            db.SaveChanges();
+
+            return Ok(loan);
+        }
+
+        [HttpDelete]
+        [Route("{loanId:int}")]
+        public IActionResult DeleteLoan(int loanId)
+        {
+            var loan = db.Loans.Find(loanId);
+            if (loan == null)
+                return NotFound($"#404!, Id {loanId} Not Found");
+
+            db.Loans.Remove(loan);
+            db.SaveChanges();
+
+            return Ok($"Loan With Id {loanId} Deleted Successfully.");
         }
     }
 }

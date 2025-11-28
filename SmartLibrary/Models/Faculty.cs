@@ -2,12 +2,19 @@
 {
     public class Faculty : User
     {
-        public Faculty() { }
-        public Faculty(string name, string email) : base(name, email) { }
+        public int BorrowLimit { get; private set; } = 5; // Faculty can borrow more
 
-        public override int BorrowLimit()
+        public Faculty()
         {
-            return 5;
+            Type = "Faculty";   // stored in database via discriminator
         }
+
+        //public Faculty() { }
+        //public Faculty(string name, string email) : base(name, email) { }
+
+        //public override int BorrowLimit()
+        //{
+        //    return 5;
+        //}
     }
 }

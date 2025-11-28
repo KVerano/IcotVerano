@@ -1,110 +1,91 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SmartLibrary.DTO;
+using SmartLibrary.Data;
 using SmartLibrary.Models;
-using SmartLibrary.Services;
-using System;
 
-namespace SmartLibrary.Controllers
+namespace Smart_Library.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
-    public class BookController : ControllerBase
+    [ApiController]
+    public class BookController : Controller
     {
-        private readonly BookService _bookService;
+        private readonly LibraryDbContext db;
 
-        public BookController(BookService bookService)
+        public BookController(LibraryDbContext db)
         {
-            _bookService = bookService;
+            this.db = db;
         }
 
-        // GET: api/books
+        // GET: api/book
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetBooks()
         {
-            try
-            {
-                var books = _bookService.GetAllBooks();
-                return Ok(books);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var books = db.Books.ToList();
+            return (!books.Any()) ? NotFound("No Books Registered") : Ok(books);
         }
 
-        // GET: api/books/{id}
-        [HttpGet("{id}")]
-        public IActionResult GetById(int id)
+        // GET: api/book/5
+        [HttpGet("{bookId:int}")]
+        public IActionResult GetBook(int bookId)
         {
-            try
-            {
-                var book = _bookService.GetBookById(id);
-                if (book == null)
-                    return NotFound($"Book with ID {id} not found.");
-
-                return Ok(book);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var book = db.Books.Find(bookId);
+            return (book == null)
+                ? NotFound($"#404! Id {bookId} Not Found")
+                : Ok(book);
         }
 
-        // POST: api/books
+        // POST: api/book
         [HttpPost]
-        public IActionResult Create([FromBody] BookDto dto)
+        public IActionResult AddBook(BookDto addBook)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid data.");
+            if (addBook == null)
+                return BadRequest("Invalid book data");
 
-            try
+            var book = new Book()
             {
-                var book = _bookService.CreateBook(dto);
-                return CreatedAtAction(nameof(GetById), new { id = book.Id }, book);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+                Title = addBook.Title,
+                Author = addBook.Author,
+                Copies = addBook.Copies
+            };
+
+            db.Books.Add(book);
+            db.SaveChanges();
+
+            // Return the created book with ID
+            return Ok(book);
         }
 
-        // PUT: api/books/{id}
-        [HttpPut("{id}")]
-        public IActionResult Update(int id, [FromBody] BookDto dto)
+        // PUT: api/book/5
+        [HttpPut("{bookId:int}")]
+        public IActionResult UpdateBook(int bookId, BookDto updateBook)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid data.");
+            var book = db.Books.Find(bookId);
+            if (book == null)
+                return NotFound($"#404, Id \"{bookId}\" Not Found");
 
-            try
-            {
-                var updatedBook = _bookService.UpdateBook(id, dto);
-                if (updatedBook == null)
-                    return NotFound($"Book with ID {id} not found.");
+            book.Title = updateBook.Title;
+            book.Author = updateBook.Author;
+            book.Copies = updateBook.Copies;
 
-                return Ok(updatedBook);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+            db.Entry(book).State = EntityState.Modified;
+            db.SaveChanges();
+
+            return Ok(book);
         }
 
-        // DELETE: api/books/{id}
-        [HttpDelete("{id}")]
-        public IActionResult Delete(int id)
+        // DELETE: api/book/5
+        [HttpDelete("{bookId:int}")]
+        public IActionResult DeleteBook(int bookId)
         {
-            try
-            {
-                var deleted = _bookService.DeleteBook(id);
-                if (!deleted)
-                    return NotFound($"Book with ID {id} not found.");
+            var book = db.Books.Find(bookId);
+            if (book == null)
+                return NotFound($"#404!, Id {bookId} Not Found");
 
-                return Ok($"Book with ID {id} deleted successfully.");
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+            db.Books.Remove(book);
+            db.SaveChanges();
+
+            return Ok($"Book With Id {bookId} Deleted Successfully.");
         }
     }
 }

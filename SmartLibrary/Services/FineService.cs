@@ -1,58 +1,48 @@
-﻿using SmartLibrary.DTO;
-using SmartLibrary.Interfaces;
-using SmartLibrary.Models;
-using System.Collections.Generic;
+﻿//using SmartLibrary.DTO;
+//using SmartLibrary.Interfaces;
+//using SmartLibrary.Models;
+//using SmartLibrary.Data;
+//using System.Linq;
 
-namespace SmartLibrary.Services
-{
-    public class FineService
-    {
-        private readonly IFineService _fineRepo;
+//namespace SmartLibrary.Services
+//{
+//    public class FineService
+//    {
+//        private readonly IFineRepository _fineRepo;
+//        private readonly LibraryDbContext _context;
 
-        public FineService(IFineService fineRepo)
-        {
-            _fineRepo = fineRepo;
-        }
+//        public FineService(IFineRepository fineRepo, LibraryDbContext context)
+//        {
+//            _fineRepo = fineRepo;
+//            _context = context;
+//        }
 
-        public IEnumerable<Fine> GetAllFines()
-        {
-            return _fineRepo.GetAll();
-        }
+//        public decimal? CalculateFine(int loanId)
+//        {
+//            var loan = _context.Loans.FirstOrDefault(l => l.Id == loanId);
+//            if (loan == null || !loan.Returned) return null;
 
-        public Fine GetFineById(int id)
-        {
-            return _fineRepo.GetById(id);
-        }
+//            var overdueDays = (DateTime.Now - loan.DueDate).Days;
+//            return overdueDays > 0 ? overdueDays * 5 : 0; // 5 units per day
+//        }
 
-        public Fine CreateFine(FineDto dto)
-        {
-            var fine = new Fine
-            {
-                Id = dto.LoanId,
-                Amount = dto.Amount
-            };
-            return _fineRepo.Add(fine);
-        }
+//        //public Fine CreateFine(FineDto dto)
+//        //{
+//        //    var fine = new Fine { Loan = _context.Loans.Find(dto.LoanId), Amount = dto.Amount };
+//        //    return _fineRepo.Add(fine);
+//        //}
 
-        public Fine UpdateFine(int id, FineDto dto)
-        {
-            var fine = _fineRepo.GetById(id);
-            if (fine == null) return null;
+//        public Fine UpdateFine(int id, FineDto dto)
+//        {
+//            var fine = _fineRepo.GetById(id);
+//            if (fine == null) return null;
 
-            fine.Id = dto.LoanId;
-            fine.Amount = dto.Amount;
+//            fine.Amount = dto.Amount;
+//            return _fineRepo.Update(fine);
+//        }
 
-            return _fineRepo.Update(fine);
-        }
-
-        public bool DeleteFine(int id)
-        {
-            return _fineRepo.Delete(id);
-        }
-
-        public decimal? CalculateFine(int loanId)
-        {
-            return _fineRepo.CalculateFine(loanId);
-        }
-    }
-}
+//        public bool DeleteFine(int id) => _fineRepo.Delete(id);
+//        public Fine GetFineById(int id) => _fineRepo.GetById(id);
+//        public IEnumerable<Fine> GetAllFines() => _fineRepo.GetAll();
+//    }
+//}

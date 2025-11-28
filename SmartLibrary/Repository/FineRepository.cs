@@ -1,12 +1,12 @@
-﻿using SmartLibrary.Models;
+﻿using SmartLibrary.Interfaces;
+using SmartLibrary.Models;
 using SmartLibrary.Data;
 using System.Collections.Generic;
 using System.Linq;
-using SmartLibrary.Interfaces;
 
 namespace SmartLibrary.Repositories
 {
-    public class FineRepository : IFineService
+    public class FineRepository : IFineRepository
     {
         private readonly LibraryDbContext _context;
 
@@ -15,15 +15,8 @@ namespace SmartLibrary.Repositories
             _context = context;
         }
 
-        public IEnumerable<Fine> GetAll()
-        {
-            return _context.Fines.ToList();
-        }
-
-        public Fine GetById(int id)
-        {
-            return _context.Fines.FirstOrDefault(f => f.Id == id);
-        }
+        public IEnumerable<Fine> GetAll() => _context.Fines.ToList();
+        public Fine GetById(int id) => _context.Fines.FirstOrDefault(f => f.Id == id);
 
         public Fine Add(Fine fine)
         {
@@ -34,14 +27,12 @@ namespace SmartLibrary.Repositories
 
         public Fine Update(Fine fine)
         {
-            var existingFine = _context.Fines.Find(fine.Id);
-            if (existingFine == null) return null;
+            var existing = _context.Fines.Find(fine.Id);
+            if (existing == null) return null;
 
-            existingFine.Id = fine.Id;
-            existingFine.Amount = fine.Amount;
-
+            existing.Amount = fine.Amount;
             _context.SaveChanges();
-            return existingFine;
+            return existing;
         }
 
         public bool Delete(int id)
@@ -52,12 +43,6 @@ namespace SmartLibrary.Repositories
             _context.Fines.Remove(fine);
             _context.SaveChanges();
             return true;
-        }
-
-        public decimal? CalculateFine(int loanId)
-        {
-            var fine = _context.Fines.FirstOrDefault(f => f.Id == loanId);
-            return fine?.Amount;
         }
     }
 }

@@ -18,7 +18,7 @@ namespace SmartLibrary.Repositories
         public IEnumerable<User> GetAll() => _context.Users.ToList();
 
         public User GetById(int id) =>
-            _context.Users.FirstOrDefault(u => u.Id == id);
+            _context.Users.FirstOrDefault(u => u.UserId == id); // changed Id -> UserId
 
         public User Add(User user)
         {
@@ -29,11 +29,16 @@ namespace SmartLibrary.Repositories
 
         public User Update(User user)
         {
-            var existing = _context.Users.Find(user.Id);
+            var existing = _context.Users.Find(user.UserId); // changed Id -> UserId
             if (existing == null) return null;
 
             existing.Name = user.Name;
             existing.Email = user.Email;
+            existing.Username = user.Username;
+            existing.Type = user.Type;
+            existing.PasswordHash = user.PasswordHash;
+            existing.isActive = user.isActive;
+            existing.Role = user.Role;
 
             _context.SaveChanges();
             return existing;
@@ -41,7 +46,7 @@ namespace SmartLibrary.Repositories
 
         public bool Delete(int id)
         {
-            var user = _context.Users.Find(id);
+            var user = _context.Users.Find(id); // can also use u => u.UserId == id
             if (user == null) return false;
 
             _context.Users.Remove(user);

@@ -1,13 +1,9 @@
 ﻿namespace SmartLibrary.Models
 {
-    public class Student : User
+    public class Student 
     {
-        public Student() { }
-        public Student(string name, string email) : base(name, email) { }
-
-        public override int BorrowLimit()
-        {
-            return 3;
-        }
+        public int BorrowLimit { get;  set; } = 3;
+        public int StudentId { get; set; }  
+        public int UserId { get; set; }
     }
 }

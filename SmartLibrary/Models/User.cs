@@ -2,10 +2,12 @@
 
 namespace SmartLibrary.Models
 {
-    public abstract class User
+    public class User
     {
-        public int Id { get; set; }
+        // Primary Key
+        public int UserId { get; set; }  // matches controller
 
+        // Name with validation
         private string _name;
         public string Name
         {
@@ -18,6 +20,20 @@ namespace SmartLibrary.Models
             }
         }
 
+        // Username (used for login)
+        private string _username;
+        public string Username
+        {
+            get => _username;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    throw new ArgumentException("Username cannot be empty.");
+                _username = value;
+            }
+        }
+
+        // Email with validation
         private string _email;
         public string Email
         {
@@ -30,14 +46,29 @@ namespace SmartLibrary.Models
             }
         }
 
-        protected User() { }
+        // Type: Student, Faculty, etc.
+        public string Type { get; set; }
 
-        protected User(string name, string email)
-        {
-            Name = name;
-            Email = email;
-        }
+        // Password hash for secure storage
+        public string PasswordHash { get; set; }
 
-        public abstract int BorrowLimit(); // Polymorphism
+        // Active status
+        public bool isActive { get; set; } = true;
+
+        // Role: Admin/User/etc.
+        public string Role { get; set; }
+
+        // Default constructor
+        //public User() { }
+
+        //// Optional constructor
+        //public User(string name, string username, string email)
+        //{
+        //    Name = name;
+        //    Username = username;
+        //    Email = email;
+        //    isActive = true;
+        //    Role = "User";
+        //}
     }
 }

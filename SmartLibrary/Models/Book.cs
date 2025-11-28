@@ -42,14 +42,14 @@ namespace SmartLibrary.Models
             }
         }
 
-        public Book() { }
+        //public Book() { }
 
-        public Book(string title, string author, int copies)
-        {
-            Title = title;
-            Author = author;
-            Copies = copies;
-        }
+        //public Book(string title, string author, int copies)
+        //{
+        //    Title = title;
+        //    Author = author;
+        //    Copies = copies;
+        //}
 
         public bool Borrow()
         {

@@ -15,21 +15,33 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAll", policy =>
     {
         policy
-            .AllowAnyOrigin()   // Allow all origins
-            .AllowAnyMethod()   // Allow GET, POST, PUT, DELETE, etc.
-            .AllowAnyHeader();  // Allow all headers
+            .AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
     });
 });
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 
-builder.Services.AddScoped<IBookRepository, BookRepository>();
-builder.Services.AddScoped<BookService>();
-//builder.Services.AddScoped<IFineService, FineRepository>();
+//builder.Services.AddScoped<IBookRepository, BookRepository>();
+//builder.Services.AddScoped<BookService>();
+
+//builder.Services.AddScoped<IFacultyRepository, FacultyRepository>();
+//builder.Services.AddScoped<FacultyService>();
+
+//builder.Services.AddScoped<IFineRepository, FineRepository>();
 //builder.Services.AddScoped<FineService>();
+
 //builder.Services.AddScoped<ILoanService, LoanRepository>();
 //builder.Services.AddScoped<LoanService>();
+
+//builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
+//builder.Services.AddScoped<ReservationService>();
+
+//builder.Services.AddScoped<IStudentRepository, StudentRepository>();
+//builder.Services.AddScoped<StudentService>();
+
 //builder.Services.AddScoped<IUserRepository, UserRepository>();
 //builder.Services.AddScoped<UserService>();
 
@@ -40,7 +52,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<LibraryDbContext>(options =>
     options.UseMySql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
-        new MySqlServerVersion(new Version(8, 0, 44)) // replace with your MySQL version
+        new MySqlServerVersion(new Version(8, 0, 44))
     )
 );
 

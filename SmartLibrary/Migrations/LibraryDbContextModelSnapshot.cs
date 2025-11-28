@@ -44,22 +44,6 @@ namespace SmartLibrary.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Books");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Author = "Author A",
-                            Copies = 5,
-                            Title = "C# Programming"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Author = "Author B",
-                            Copies = 3,
-                            Title = "ASP.NET Core Guide"
-                        });
                 });
 
             modelBuilder.Entity("SmartLibrary.Models.Fine", b =>
@@ -73,12 +57,10 @@ namespace SmartLibrary.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(65,30)");
 
-                    b.Property<int>("LoanId")
+                    b.Property<int>("Loan")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("LoanId");
 
                     b.ToTable("Fines");
                 });
@@ -137,20 +119,40 @@ namespace SmartLibrary.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookId");
-
-                    b.HasIndex("UserId");
-
                     b.ToTable("Reservations");
+                });
+
+            modelBuilder.Entity("SmartLibrary.Models.Student", b =>
+                {
+                    b.Property<int>("StudentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("StudentId"));
+
+                    b.Property<int>("BorrowLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("StudentId");
+
+                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("SmartLibrary.Models.User", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("UserId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("UserId"));
+
+                    b.Property<string>("Discriminator")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -160,16 +162,30 @@ namespace SmartLibrary.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("UserType")
+                    b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("varchar(8)");
+                        .HasColumnType("longtext");
 
-                    b.HasKey("Id");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("longtext");
 
-                    b.ToTable("User", (string)null);
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("longtext");
 
-                    b.HasDiscriminator<string>("UserType").HasValue("User");
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("isActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Users");
+
+                    b.HasDiscriminator().HasValue("User");
 
                     b.UseTphMappingStrategy();
                 });
@@ -178,69 +194,13 @@ namespace SmartLibrary.Migrations
                 {
                     b.HasBaseType("SmartLibrary.Models.User");
 
+                    b.Property<int>("BorrowLimit")
+                        .HasColumnType("int");
+
                     b.HasDiscriminator().HasValue("Faculty");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 3,
-                            Email = "alan@school.com",
-                            Name = "Prof. Alan"
-                        });
-                });
-
-            modelBuilder.Entity("SmartLibrary.Models.Student", b =>
-                {
-                    b.HasBaseType("SmartLibrary.Models.User");
-
-                    b.HasDiscriminator().HasValue("Student");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Email = "john@example.com",
-                            Name = "John Doe"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Email = "jane@example.com",
-                            Name = "Jane Smith"
-                        });
-                });
-
-            modelBuilder.Entity("SmartLibrary.Models.Fine", b =>
-                {
-                    b.HasOne("SmartLibrary.Models.Loan", "Loan")
-                        .WithMany()
-                        .HasForeignKey("LoanId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Loan");
                 });
 
             modelBuilder.Entity("SmartLibrary.Models.Loan", b =>
-                {
-                    b.HasOne("SmartLibrary.Models.Book", "Book")
-                        .WithMany()
-                        .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SmartLibrary.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Book");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("SmartLibrary.Models.Reservation", b =>
                 {
                     b.HasOne("SmartLibrary.Models.Book", "Book")
                         .WithMany()

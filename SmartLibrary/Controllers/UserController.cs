@@ -1,110 +1,149 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SmartLibrary.Data;
 using SmartLibrary.DTO;
-using SmartLibrary.Services;
 using SmartLibrary.Models;
-using System;
+using SmartLibrary.Services;
 
-namespace SmartLibrary.Controllers
+namespace Smart_Library.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
-    public class UsersController : ControllerBase
+    [ApiController]
+    public class UserController : Controller
     {
-        private readonly UserService _userService;
+        private readonly LibraryDbContext db;
 
-        public UsersController(UserService userService)
+        public UserController(LibraryDbContext db)
         {
-            _userService = userService;
+            this.db = db;
         }
 
-        // GET: api/users
+        // GET: All users
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetUsers()
         {
-            try
-            {
-                var users = _userService.GetAllUsers();
-                return Ok(users);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal error: {ex.Message}");
-            }
+            var users = db.Users.ToList();
+
+            if (!users.Any())
+                return NotFound("No users found.");
+
+            return Ok(users);
         }
 
-        // GET: api/users/{id}
-        [HttpGet("{id}")]
-        public IActionResult GetById(int id)
+        // GET: User by ID
+        [HttpGet("{userId:int}")]
+        public IActionResult GetUser(int userId)
         {
-            try
-            {
-                var user = _userService.GetUserById(id);
-                if (user == null)
-                    return NotFound($"User with ID {id} not found.");
+            var user = db.Users.Find(userId);
 
-                return Ok(user);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal error: {ex.Message}");
-            }
+            if (user == null)
+                return NotFound($"User with ID {userId} was not found.");
+
+            return Ok(user);
         }
 
-        // POST: api/users
+        // POST: Add a simple user (without password)
         [HttpPost]
-        public IActionResult Create([FromBody] UserDto dto)
+        public IActionResult AddUser(UserDto data)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid data.");
+            if (data == null)
+                return BadRequest("Invalid user data.");
 
-            try
+            var newUser = new User
             {
-                var user = _userService.CreateUser(dto);
-                return CreatedAtAction(nameof(GetById), new { id = user.Id }, user);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+                Name = data.Name,
+                Email = data.Email,
+                Type = data.Type
+            };
+
+            db.Users.Add(newUser);
+            db.SaveChanges();
+
+            return Ok(newUser);
         }
 
-        // PUT: api/users/{id}
-        [HttpPut("{id}")]
-        public IActionResult Update(int id, [FromBody] UserDto dto)
+        // PUT: Update user
+        [HttpPut("{userId:int}")]
+        public IActionResult UpdateUser(int userId, UserDto data)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid data.");
+            var user = db.Users.Find(userId);
 
-            try
-            {
-                var updatedUser = _userService.UpdateUser(id, dto);
-                if (updatedUser == null)
-                    return NotFound($"User with ID {id} not found.");
+            if (user == null)
+                return NotFound($"User with ID {userId} does not exist.");
 
-                return Ok(updatedUser);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest($"Error: {ex.Message}");
-            }
+            user.Name = data.Name;
+            user.Email = data.Email;
+            user.Type = data.Type;
+
+            db.Entry(user).State = EntityState.Modified;
+            db.SaveChanges();
+
+            return Ok(user);
         }
 
-        // DELETE: api/users/{id}
-        [HttpDelete("{id}")]
-        public IActionResult Delete(int id)
+        // DELETE: Remove user
+        [HttpDelete("{userId:int}")]
+        public IActionResult DeleteUser(int userId)
         {
-            try
-            {
-                var deleted = _userService.DeleteUser(id);
-                if (!deleted)
-                    return NotFound($"User with ID {id} not found.");
+            var user = db.Users.Find(userId);
 
-                return Ok($"User with ID {id} deleted successfully.");
-            }
-            catch (Exception ex)
+            if (user == null)
+                return NotFound($"User with ID {userId} cannot be found.");
+
+            db.Users.Remove(user);
+            db.SaveChanges();
+
+            return Ok($"User {userId} has been deleted.");
+        }
+
+        // POST: Register (with password, plain text)
+        [HttpPost("register")]
+        public IActionResult Register(AddUserDTOs model)
+        {
+            string role = LoginService.GetRole(model.Email);
+
+            var newUser = new User
             {
-                return BadRequest($"Error: {ex.Message}");
-            }
+                Name = model.Name,
+                Username = model.Username,
+                Email = model.Email,
+                PasswordHash = model.Password, // plain text password
+                isActive = true,
+                Type = model.Type,
+                Role = role
+            };
+
+            db.Users.Add(newUser);
+            db.SaveChanges();
+
+            var userResult = new GetUserDTO
+            {
+                UserId = newUser.UserId,
+                Name = newUser.Name,
+                Username = newUser.Username,
+                Email = newUser.Email,
+                isActive = newUser.isActive,
+                Role = newUser.Role
+            };
+
+            return Ok(userResult);
+        }
+
+        // POST: Login (plain text password check)
+        [HttpPost("login")]
+        public IActionResult Login(LoginDTO logindto)
+        {
+            var get_user = db.Users.FirstOrDefault(
+                u => u.Email == logindto.Email || u.Username == logindto.Email
+            );
+
+            if (get_user == null)
+                return Unauthorized("Invalid Credentials! Email Incorrect");
+
+            if (get_user.PasswordHash != logindto.Password)
+                return Unauthorized("Invalid Credentials! Password Incorrect");
+
+            return Ok($"Login Successful, Welcome Back {get_user.Username}");
         }
     }
 }

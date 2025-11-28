@@ -5,17 +5,31 @@ namespace SmartLibrary.Models
     public class Reservation
     {
         public int Id { get; set; }
-        public Book Book { get; set; }
-        public User User { get; set; }
+        public int BookId { get; set; }
+        public int UserId { get;  set; }
         public DateTime ReservedDate { get; set; }
-        public bool Fulfilled { get; private set; }
+        public bool Fulfilled { get; set; } = false;
 
-        public Reservation() { }
+        //public Reservation(int bookId, int userId)
+        //{
+        //    //Id = Id; // This will be set by the database
+        //    BookId = bookId;
+        //    UserId = userId;
+        //    ReservedDate = DateTime.Now;
+        //    Fulfilled = false;
+        //}
 
-        public Reservation(Book book, User user)
+        public Reservation()
         {
-            Book = book ?? throw new ArgumentNullException(nameof(book));
-            User = user ?? throw new ArgumentNullException(nameof(user));
+            //Id = Id; // This will be set by the database
+        }
+
+
+        public Reservation(int bookId, int userId)
+        {
+            //Id = Id; // This will be set by the database
+            BookId = bookId;
+            UserId = userId;
             ReservedDate = DateTime.Now;
             Fulfilled = false;
         }
